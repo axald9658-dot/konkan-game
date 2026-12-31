@@ -527,7 +527,189 @@
     .rejoin-bar { display:none; margin:6px 10px 4px; background:linear-gradient(90deg,#1b150e,#0c6b28); border:1.5px solid #ffd859; border-radius:10px; padding:8px 12px; align-items:center; justify-content:space-between; gap:8px; font-size:0.82rem; font-weight:800; color:#ffd859; }
     .rejoin-bar.show { display:flex; }
     .rejoin-bar button { background:#ffd859; color:#111; border:0; border-radius:7px; padding:6px 12px; font-weight:900; font-size:0.78rem; cursor:pointer; white-space:nowrap; }
-</style>
+
+    /* === Konkan Online: Bot-Matched Landscape VIP Theme === */
+    #kk-online-view.kko-playing {
+      background: radial-gradient(ellipse at 50% 45%, #16201a, #090d0b 80%, #040605);
+      padding: 4px 6px;
+      gap: 3px;
+    }
+    @media (orientation: portrait) {
+      #kk-online-view.kko-playing:not(.kko-no-rotate) {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        height: 100dvw;
+        transform: translate(-50%, -50%) rotate(90deg);
+        transform-origin: center center;
+        overflow: hidden;
+      }
+      #kk-online-view.kko-playing:not(.kko-no-rotate) .kko-overlay {
+        position: absolute;
+        inset: 0;
+      }
+    }
+    #kk-online-view.kko-playing .kko-topbar {
+      padding: 3px 8px;
+      min-height: 30px;
+      border-radius: 10px;
+      border: 1px solid rgba(243,198,83,0.35);
+      background: rgba(0,0,0,0.72);
+      gap: 4px;
+    }
+    #kk-online-view.kko-playing .kko-topbar-left,
+    #kk-online-view.kko-playing .kko-topbar-right {
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+    #kk-online-view.kko-playing .kko-back {
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+    #kk-online-view.kko-playing .kko-pill {
+      padding: 2px 7px;
+      font-size: 0.68rem;
+    }
+    #kk-online-view.kko-playing .kko-game-wrap {
+      padding: 2px 0 0;
+      gap: 3px;
+    }
+    #kk-online-view.kko-playing .kko-hud {
+      flex-wrap: nowrap;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.68rem;
+    }
+    #kk-online-view.kko-playing .kko-player-box {
+      padding: 2px 8px;
+      border-radius: 14px;
+      gap: 5px;
+      background: rgba(0,0,0,0.68);
+    }
+    #kk-online-view.kko-playing .kko-status-bar {
+      padding: 2px 10px;
+      font-size: 0.7rem;
+      border-radius: 12px;
+      align-self: center;
+      width: fit-content;
+      max-width: 96%;
+      background: rgba(0,0,0,0.78);
+    }
+    #kk-online-view.kko-playing .kko-table {
+      border-radius: 14px;
+      border: 2px solid #d4a644;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(10,20,12,0.08), rgba(0,0,0,0.48)),
+        linear-gradient(180deg, #99151b 0% 33.33%, #eae8e2 33.33% 66.66%, #176a35 66.66% 100%);
+      box-shadow: inset 0 0 26px rgba(0,0,0,0.55), 0 0 12px rgba(212,166,68,0.22);
+      padding: 4px 8px;
+      gap: 3px;
+      justify-content: space-between;
+    }
+    #kk-online-view.kko-playing .kko-opp-bar {
+      gap: 5px;
+      min-height: 24px;
+    }
+    #kk-online-view.kko-playing .kko-opp-backs i {
+      width: 17px;
+      height: 26px;
+      margin-left: -9px;
+      border-radius: 3px;
+      border: 1px solid #e6c270;
+      background: repeating-linear-gradient(45deg,#8f1218 0 3px,#b81d24 3px 6px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+    }
+    #kk-online-view.kko-playing .kko-center {
+      align-self: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.46);
+      border: 1.5px solid rgba(255,216,89,0.55);
+      box-shadow: 0 0 18px rgba(255,216,89,0.28), inset 0 0 10px rgba(0,0,0,0.5);
+    }
+    #kk-online-view.kko-playing .kko-pile {
+      width: 54px;
+      height: 76px;
+    }
+    #kk-online-view.kko-playing .kko-deck {
+      background: linear-gradient(145deg, #c11e26, #6e0d12);
+      border: 2px solid #e6c270;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+      font-size: 1.15rem;
+    }
+    #kk-online-view.kko-playing .kko-actions {
+      flex-wrap: nowrap;
+      gap: 5px;
+      padding: 1px 4px;
+      overflow-x: auto;
+      justify-content: center;
+    }
+    #kk-online-view.kko-playing .kko-act {
+      padding: 5px 11px;
+      font-size: 0.72rem;
+      border-radius: 9px;
+      white-space: nowrap;
+      flex: none;
+    }
+    #kk-online-view.kko-playing .kko-act.green {
+      background: linear-gradient(180deg, #16a34a, #0e6f33);
+      border-color: #52ff8b;
+    }
+    #kk-online-view.kko-playing .kko-act.gold {
+      background: linear-gradient(180deg, #a67f17, #6d5208);
+      border-color: #f3c653;
+    }
+    #kk-online-view.kko-playing .kko-act.gold.ready {
+      background: linear-gradient(180deg, #ffe066, #d4a017);
+      color: #14120a;
+      box-shadow: 0 0 14px rgba(255,216,89,0.85);
+    }
+    #kk-online-view.kko-playing .kko-hand-wrap {
+      padding: 11px 6px 3px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,216,89,0.22);
+    }
+    #kk-online-view.kko-playing .kko-hand {
+      gap: 3px;
+    }
+    #kk-online-view.kko-playing .kko-hand .kko-card {
+      width: 52px;
+      height: 78px;
+      border-radius: 7px;
+      border: 1.5px solid #c2ad72;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.45);
+    }
+    #kk-online-view.kko-playing .kko-hand .kko-card .kt {
+      font-size: 0.96rem;
+    }
+    #kk-online-view.kko-playing .kko-hand .kko-card .km {
+      font-size: 1.3rem;
+      bottom: 6px;
+    }
+    #kk-online-view.kko-playing .kko-hand .kko-card.in-meld::after {
+      height: 4px;
+      bottom: 2px;
+      background: #e3101c;
+    }
+    #kk-online-view.kko-playing .kko-hand .kko-card.selected {
+      transform: translateY(-10px);
+      box-shadow: 0 0 0 2.5px #ffd859, 0 8px 14px rgba(0,0,0,0.7);
+    }
+    @media (max-height: 420px) and (orientation: landscape) {
+      #kk-online-view.kko-playing .kko-hand .kko-card { width: 48px; height: 70px; }
+      #kk-online-view.kko-playing .kko-pile { width: 48px; height: 68px; }
+    }
+  
+  </style>
 </head>
 <body class="theme-dark">
 
@@ -696,7 +878,7 @@
     <div class="players-panel">
       <div class="pp-header">
         <span>👥 هەموو یاریزان (ئۆنلاین / د یاریێ دا / ئۆفلاین)</span>
-        <span class="pp-count" id="pp-online-count">0 ئۆنلاین</span>
+        <span class="pp-count" id="pp-online-count">—</span>
       </div>
       <div class="pp-list" id="pp-list">
         <div style="text-align:center;color:#b7e3c3;font-size:0.8rem;padding:10px;">چ هەژمار نینن</div>
@@ -1155,8 +1337,10 @@
     if (!ref || !code) return;
     var rRef = ref.child(code);
     var outcome = null;
+    var txCommitted = false;
     try {
       await rRef.transaction(function(r) {
+        outcome = null;
         if (!r || r.status !== "playing" || r.payoutDone || !r.p1 || !r.p2) return;
         var now = Date.now();
         var pot = Number(r.pot || 0);
@@ -1236,10 +1420,12 @@
           }
         }
         return;
+      }, function(err, committed) {
+        if (!err && committed) txCommitted = true;
       });
     } catch (e) { return; }
 
-    if (!outcome) return;
+    if (!txCommitted || !outcome) return;
     if (outcome.type === "refund") {
       var n = outcome.players.length;
       var each = Math.floor(outcome.pot / n);
@@ -1299,6 +1485,7 @@
   setTimeout(cleanupOldRooms, 1200);
   setInterval(cleanupOldRooms, 30000);
 
+  renderAllPlayersPanel();
   if (presenceRef) {
     presenceRef.on("value", function(snap) {
       onlineUsers = snap.exists() ? (snap.val() || {}) : {};
@@ -1312,43 +1499,78 @@
     try {
       var uRef = presenceRef.child(String(fbAuth.currentUser.uid));
       if (isOnline) {
-        uRef.set({ id: currentUser.id, name: currentUser.name, playing: !!isPlaying, ts: Date.now() });
+        var meObj = { id: currentUser.id, name: currentUser.name, playing: !!isPlaying, ts: Date.now() };
+        onlineUsers[String(fbAuth.currentUser.uid)] = meObj;
+        renderAllPlayersPanel();
+        uRef.set(meObj);
         uRef.onDisconnect().remove();
-      } else { uRef.remove(); }
+        presenceRef.once("value").then(function(s) {
+          onlineUsers = s.exists() ? (s.val() || {}) : {};
+          renderAllPlayersPanel();
+        }).catch(function() {});
+      } else {
+        delete onlineUsers[String(fbAuth.currentUser.uid)];
+        uRef.remove();
+        renderAllPlayersPanel();
+      }
     } catch (e) {}
   }
 
   function renderAllPlayersPanel() {
     var listEl = document.getElementById("pp-list"), countEl = document.getElementById("pp-online-count");
-    var players = getDB().players || [], onlineCount = 0;
-    if (players.length === 0) {
-      listEl.innerHTML = '<div style="text-align:center;color:#b7e3c3;font-size:0.8rem;padding:10px;">چ هەژمار نینن</div>';
-      countEl.textContent = "0 ئۆنلاین";
+    if (!listEl || !countEl) return;
+
+    // إخفاء عدد وأسماء اللاعبين قبل تسجيل الدخول
+    if (!currentUser) {
+      countEl.textContent = "—";
+      listEl.innerHTML = '<div style="text-align:center;color:#d6f5de;font-size:0.82rem;padding:12px 8px;line-height:1.6;">' +
+        'بۆ دیتنا یاریزانێن ئۆنلاین، سەرەتا بچۆ ژوورێ هەژمارا خۆ' +
+        '<div style="margin-top:8px;"><button type="button" class="blue-btn" style="padding:7px 14px;font-size:0.8rem;" onclick="openLogin()">چوونە ژوورێ</button></div>' +
+        '</div>';
       return;
     }
-    var onlineById = {};
-    Object.values(onlineUsers || {}).forEach(function(o) {
-      if (o && o.id !== undefined) onlineById[String(o.id)] = o;
+
+    // إظهار المتصلين حالياً فقط (أسرع وأنظف بدون خلط الأوفلاين)
+    var onlineList = Object.values(onlineUsers || {}).filter(function(o) {
+      return o && o.id !== undefined && o.id !== null;
     });
-    var sorted = players.slice().sort(function(a, b) {
-      var sa = onlineById[a.id] ? (onlineById[a.id].playing ? 1 : 2) : 0;
-      var sb = onlineById[b.id] ? (onlineById[b.id].playing ? 1 : 2) : 0;
+    // إزالة التكرار لنفس الـ ID إن وجد
+    var seen = {};
+    var uniqueOnline = [];
+    onlineList.forEach(function(o) {
+      var key = String(o.id);
+      if (!seen[key]) { seen[key] = true; uniqueOnline.push(o); }
+    });
+
+    uniqueOnline.sort(function(a, b) {
+      var sa = a.playing ? 0 : 1;
+      var sb = b.playing ? 0 : 1;
       return sb - sa;
     });
-    listEl.innerHTML = sorted.map(function(p) {
-      var u = onlineById[p.id], isOn = !!u, isBusy = isOn && !!u.playing;
-      if (isOn) onlineCount++;
-      var isMe = currentUser && String(currentUser.id) === String(p.id);
-      var dotCls = isBusy ? "playing" : (isOn ? "online" : "offline");
-      var txt = isBusy ? "● د یاریێ دا" : (isOn ? "● ئۆنلاین" : "○ ئۆفلاین");
-      var safeName = esc(p.name), safeId = esc(p.id);
+
+    countEl.textContent = uniqueOnline.length + " ئۆنلاین";
+
+    if (uniqueOnline.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center;color:#b7e3c3;font-size:0.8rem;padding:10px;">نوكە كەسێ دی ئۆنلاین نینە</div>';
+      return;
+    }
+
+    listEl.innerHTML = uniqueOnline.map(function(u) {
+      var isBusy = !!u.playing;
+      var isMe = currentUser && String(currentUser.id) === String(u.id);
+      var dotCls = isBusy ? "playing" : "online";
+      var statusTxt = isBusy ? "● د یاریێ دا" : "● ئۆنلاین";
+      var safeName = esc(u.name || ("#" + u.id)), safeId = esc(u.id);
       var btnHtml = isMe ? '<span class="pp-btn-off">تۆی</span>'
-        : (isBusy ? '<button type="button" class="pp-btn-busy" onclick="alert(\'ئەڤ یاریزانە نوكە د یاریێ دایە\')">د یاریێ دا</button>'
-          : (isOn ? '<button type="button" class="pp-btn-inv" data-id="' + safeId + '" data-name="' + safeName + '" onclick="openInviteChoice(this.dataset.id, this.dataset.name)">داخوازكرن</button>'
-            : '<span class="pp-btn-off">ئۆفلاین</span>'));
-      return '<div class="pp-item"><div class="pp-info"><span class="status-dot ' + dotCls + '"></span><div><div class="pp-name">' + safeName + ' <span style="color:#b7e3c3;font-size:0.7rem;">(#' + safeId + ')</span></div><div class="pp-status-txt ' + dotCls + '">' + txt + '</div></div></div>' + btnHtml + '</div>';
+        : (isBusy ? '<button type="button" class="pp-btn-busy" onclick="challengePlayer(\'' + safeId + '\')">د یاریێ دا</button>'
+          : '<button type="button" class="pp-btn-ch" onclick="challengePlayer(\'' + safeId + '\')">بەرەنگاربوون ⚔</button>');
+      return '<div class="pp-row">' +
+        '<div class="pp-info"><span class="pp-dot ' + dotCls + '"></span>' +
+        '<div><div class="pp-name">' + safeName + ' <small style="color:#ffd859;">#' + safeId + '</small></div>' +
+        '<div class="pp-status">' + statusTxt + '</div></div></div>' +
+        btnHtml +
+      '</div>';
     }).join("");
-    countEl.textContent = onlineCount + " ئۆنلاین";
   }
 
   function openInviteChoice(id, name) {
@@ -2385,6 +2607,7 @@ async function kkBoard() {
       <div class="kko-pill pot">POT: <b id="kko-pot-pill">0</b> د.ع</div>
       <div class="kko-pill">💰 <b id="kko-bal-val">0</b> د.ع</div>
       <button type="button" class="kko-back" onclick="kkoToggleChat()" title="دردشة">💬</button>
+      <button type="button" class="kko-back" onclick="kkoToggleRotate()" title="دوران الشاشة">🔄</button>
       <button type="button" class="kko-back sound-btn" onclick="toggleSound()" title="دەنگ">🔊</button>
     </div>
   </div>
@@ -2932,6 +3155,10 @@ async function kkBoard() {
     kkoStartTimer();
   }
 
+  function kkoToggleRotate() {
+    var el = document.getElementById("kk-online-view");
+    if (el) el.classList.toggle("kko-no-rotate");
+  }
   function kkoExitToLobby() {
     if (kkoLeaveRefOnline) { try { kkoLeaveRefOnline.onDisconnect().cancel(); } catch (e) {} }
     if (kkoLeaveRefAt) { try { kkoLeaveRefAt.onDisconnect().cancel(); } catch (e) {} }
@@ -2942,7 +3169,7 @@ async function kkBoard() {
     kkOnlineCode = null;
     kkoState = null;
     kkoSelectedId = null;
-    document.getElementById("kk-online-view").classList.remove("open");
+    var _kv = document.getElementById("kk-online-view"); if (_kv) { _kv.classList.remove("open"); _kv.classList.remove("kko-playing"); }
     document.getElementById("kko-overlay").classList.remove("open");
     document.body.classList.remove("in-game");
     document.getElementById("lobby-view").style.display = "block";
@@ -3081,7 +3308,9 @@ async function kkBoard() {
 
     var waitWrap = document.getElementById("kko-wait-wrap");
     var gameWrap = document.getElementById("kko-game-wrap");
+    var kkoViewEl = document.getElementById("kk-online-view");
     if (kkoState.status === "waiting") {
+      if (kkoViewEl) kkoViewEl.classList.remove("kko-playing");
       waitWrap.style.display = "flex";
       gameWrap.classList.remove("active");
       document.getElementById("kko-wait-code").textContent = kkoState.code || "-----";
@@ -3098,6 +3327,7 @@ async function kkBoard() {
       return;
     }
 
+    if (kkoViewEl) kkoViewEl.classList.add("kko-playing");
     waitWrap.style.display = "none";
     gameWrap.classList.add("active");
 
@@ -3519,15 +3749,19 @@ async function kkBoard() {
   async function kkoFinalizeMatchPayout() {
     if (!kkoState || !kkoState.winner || !kkoState.p1 || !kkoState.p2 || !kkoRoomRef) return;
     var claimed = false;
+    var kkoCommitted = false;
     try {
       await kkoRoomRef.transaction(function(r) {
+        claimed = false;
         if (!r || r.payoutDone) return;
         r.payoutDone = true;
         claimed = true;
         return r;
+      }, function(err, committed) {
+        if (!err && committed) kkoCommitted = true;
       });
     } catch (e) { return; }
-    if (!claimed) return;
+    if (!kkoCommitted || !claimed) return;
     var roles = kkoRoles(kkoState);
     var winRole = kkoState.winner;
     var winP = kkoState[winRole];
