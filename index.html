@@ -709,6 +709,60 @@
       #kk-online-view.kko-playing .kko-pile { width: 48px; height: 68px; }
     }
   
+  
+    /* === Konkan Online: Smooth Card Animations (Bot-Matched) === */
+    #kk-online-view .kko-hand .kko-card {
+      transition: transform .22s cubic-bezier(.22,.8,.24,1), box-shadow .2s, opacity .18s;
+      will-change: transform;
+    }
+    @keyframes kkoFanIn {
+      0% { transform: translateY(10px) scale(0.94); opacity: 0.72; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes kkoPopIn {
+      0% { transform: scale(0.86) translateY(8px); opacity: 0.4; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes kkoPilePulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    #kk-online-view .kko-hand.kko-sorting .kko-card {
+      animation: kkoFanIn .26s cubic-bezier(.22,.8,.24,1) both;
+    }
+    #kk-online-view .kko-meld-grp {
+      animation: kkoPopIn .24s cubic-bezier(.22,.8,.24,1) both;
+    }
+    #kk-online-view .kko-pile.glow {
+      animation: kkoPilePulse 1.2s ease-in-out infinite;
+    }
+    .kko-fly-card {
+      position: fixed;
+      z-index: 99999;
+      pointer-events: none;
+      width: 48px;
+      height: 70px;
+      border-radius: 7px;
+      border: 1.5px solid #e6c270;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+      transition: transform .3s cubic-bezier(.22,.8,.24,1), opacity .3s ease;
+      transform-origin: center center;
+    }
+    .kko-fly-card.back {
+      background: repeating-linear-gradient(45deg,#8f1218 0 4px,#b81d24 4px 8px);
+    }
+    .kko-fly-card.face {
+      background: linear-gradient(160deg,#fff 60%,#eee6d2);
+      color: #16181a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, serif;
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+  
   </style>
 </head>
 <body class="theme-dark">
@@ -3469,9 +3523,45 @@ async function kkBoard() {
     discard.push(top);
   }
 
+  function kkoFlyCard(fromEl, toEl, isBack, labelText, isRed) {
+    try {
+      if (!fromEl || !toEl) return;
+      var r1 = fromEl.getBoundingClientRect();
+      var r2 = toEl.getBoundingClientRect();
+      var el = document.createElement("div");
+      el.className = "kko-fly-card " + (isBack ? "back" : "face");
+      if (!isBack && labelText) {
+        el.textContent = labelText;
+        if (isRed) el.style.color = "#d31922";
+      }
+      var sx = r1.left + r1.width / 2 - 24;
+      var sy = r1.top + r1.height / 2 - 35;
+      var dx = (r2.left + r2.width / 2 - 24) - sx;
+      var dy = (r2.top + r2.height / 2 - 35) - sy;
+      el.style.left = sx + "px";
+      el.style.top = sy + "px";
+      el.style.transform = "translate(0px,0px) scale(1)";
+      el.style.opacity = "0.98";
+      document.body.appendChild(el);
+      requestAnimationFrame(function() {
+        el.style.transform = "translate(" + dx + "px," + dy + "px) scale(0.92)";
+        el.style.opacity = "0.2";
+      });
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 340);
+    } catch (e) {}
+  }
+  function kkoTriggerSortAnim() {
+    var h = document.getElementById("kko-hand");
+    if (!h) return;
+    h.classList.remove("kko-sorting");
+    void h.offsetWidth;
+    h.classList.add("kko-sorting");
+    setTimeout(function() { h.classList.remove("kko-sorting"); }, 320);
+  }
   async function kkAutoSort() {
     var role = kkoRole();
     if (!role || !kkoState || !kkoRoomRef) return;
+    kkoTriggerSortAnim();
     var hand = (kkoState.hands && kkoState.hands[role]) ? kkoState.hands[role].slice() : [];
     var used = kkoFindBestPlan(hand, kkoState.turn === role ? kkoState.mustId : null).melds.reduce(function(a, m) { return a.concat(m.cards); }, []);
     var usedIds = {};
@@ -3508,6 +3598,7 @@ async function kkBoard() {
       var hand = (kkoState.hands && kkoState.hands[role]) ? kkoState.hands[role].slice() : [];
       kkoRefillDeck(deck, discard);
       if (!deck.length) return;
+      kkoFlyCard(document.getElementById('kko-deck-pile'), document.getElementById('kko-hand'), true);
       hand.push(deck.pop());
       var upd = {
         deck: deck, discard: discard, phase: "play", mustId: null, noTake: false,
@@ -3530,6 +3621,7 @@ async function kkBoard() {
     if (kkoState.noTake) { alert("ژ كۆمێ (سحب) كارتەكێ بكێشە"); return; }
     var discard = (kkoState.discard || []).slice();
     if (!discard.length) return;
+    kkoFlyCard(document.getElementById('kko-discard-pile'), document.getElementById('kko-hand'), false, discard[discard.length - 1] ? (discard[discard.length - 1].r || '') : '', false);
     kkoActionLock = true;
     try {
       var hand = (kkoState.hands && kkoState.hands[role]) ? kkoState.hands[role].slice() : [];
@@ -3574,6 +3666,7 @@ async function kkBoard() {
     var mm = kkoSegments(hand, isKm);
     var why = kkoLackReason(mm, hand, opened, isKm, kkoState.mustId);
     if (why) { alert(why); return; }
+    kkoFlyCard(document.getElementById('kko-hand'), document.getElementById('kko-melds'), false, '⬇', false);
     kkoActionLock = true;
     try {
       var outIds = {};
@@ -3626,6 +3719,7 @@ async function kkBoard() {
       alert("كارتا بەرامبەری دڤێت دناڤ پێران دا بیت یان بزڤڕینە");
       return;
     }
+    var _selCard = document.querySelector('#kko-hand .kko-card.selected'); kkoFlyCard(_selCard || document.getElementById('kko-hand'), document.getElementById('kko-discard-pile'), false, '', false);
     var idx = hand.findIndex(function(c) { return c.id === kkoSelectedId; });
     if (idx < 0) return;
     kkoActionLock = true;
