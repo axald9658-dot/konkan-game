@@ -755,6 +755,46 @@
       #kk-online-view.kko-playing .kko-pile { width: 42px; height: 60px; }
     }
   
+  
+    /* === Konkan Online: Bot Hint Highlight + Timer Progress Bar === */
+    #kk-online-view .kko-timer-bar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+      background: rgba(0,0,0,0.82);
+      border: 1.5px solid #52ff8b;
+      border-radius: 14px;
+      padding: 2px 8px;
+      min-width: 58px;
+      justify-content: center;
+    }
+    #kk-online-view .kko-timer-fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: #52ff8b;
+      transition: width .45s linear, background-color .3s;
+    }
+    #kk-online-view .kko-timer-fill.low {
+      background: #ff4d4f;
+    }
+    #kk-online-view .kko-timer-bar-wrap.low {
+      border-color: #ff4d4f;
+    }
+    #kk-online-view .kko-hand .kko-card.hint-glow {
+      box-shadow: 0 0 0 2.5px #ffd859, 0 0 14px rgba(255,216,89,0.85) !important;
+      transform: translateY(-6px);
+    }
+    #kk-online-view .kko-act.hint {
+      background: linear-gradient(180deg, #2c3539, #181f22);
+      border-color: #ffd859;
+      color: #ffd859;
+    }
+  
   </style>
 </head>
 <body class="theme-dark">
@@ -2688,7 +2728,7 @@ async function kkBoard() {
     <div class="kko-hud">
       <div class="kko-player-box" id="kko-p1-box"><span id="kko-p1-name">P1</span><b id="kko-p1-score">0</b></div>
       <div class="kko-pill" id="kko-round-pill">گەڕ 1/6</div>
-      <div class="kko-pill" id="kko-timer-pill">⏱ 40چ</div>
+      <div class="kko-pill kko-timer-bar-wrap" id="kko-timer-pill"><span id="kko-timer-txt">⏱ 40</span><span class="kko-timer-fill" id="kko-timer-fill"></span></div>
       <div class="kko-player-box" id="kko-p2-box"><span id="kko-p2-name">P2</span><b id="kko-p2-score">0</b></div>
       <div class="kko-player-box" id="kko-p3-box" style="display:none;"><span id="kko-p3-name">P3</span><b id="kko-p3-score">0</b></div>
       <div class="kko-player-box" id="kko-p4-box" style="display:none;"><span id="kko-p4-name">P4</span><b id="kko-p4-score">0</b></div>
@@ -2710,6 +2750,7 @@ async function kkBoard() {
     <div class="kko-actions">
       <div class="kko-pill" id="kko-sum-pill">0/51</div>
       <button type="button" class="kko-act green" onclick="kkAutoSort()">✨ ڕێكخستن</button>
+      <button type="button" class="kko-act hint" onclick="kkShowHint()">💡 تلميح</button>
       <button type="button" class="kko-act gold" id="kko-btn-anzel" onclick="kkTryAnzel()">⬇ داگرتن</button>
       <button type="button" class="kko-act red" id="kko-btn-back" onclick="kkGiveBack()" style="display:none;">↩ زڤڕاندنا كارتێ</button>
       <button type="button" class="kko-act" id="kko-btn-left" onclick="kkMoveSelected(-1)">◀</button>
@@ -3309,8 +3350,17 @@ async function kkBoard() {
       }
       var rem = Math.max(0, Math.ceil((Number(kkoState.turnEnd || 0) - Date.now()) / 1000));
       var el = document.getElementById("kko-timer-pill");
+      var tTxt = document.getElementById("kko-timer-txt");
+      var tFill = document.getElementById("kko-timer-fill");
       if (el) {
-        el.textContent = "⏱ " + rem + "چ";
+        if (tTxt) tTxt.textContent = "⏱ " + rem;
+        else el.textContent = "⏱ " + rem + "چ";
+        var _pct = Math.max(0, Math.min(100, Math.round((rem / KKO_TURN_SEC) * 100)));
+        if (tFill) {
+          tFill.style.width = _pct + "%";
+          tFill.classList.toggle("low", rem <= 10);
+        }
+        el.classList.toggle("low", rem <= 10);
         el.style.color = rem <= 10 ? "#ff6b72" : "#fff";
       }
       if (rem <= 0 && kkoState.turn === role && !kkoActionLock) {
@@ -3518,6 +3568,44 @@ async function kkBoard() {
     discard.push(top);
   }
 
+  function kkShowHint() {
+    var role = kkoRole();
+    if (!role || !kkoState) return;
+    var hand = (kkoState.hands && kkoState.hands[role]) ? kkoState.hands[role].slice() : [];
+    var statusEl = document.getElementById("kko-status-msg");
+    if (kkoState.turn !== role) {
+      if (statusEl) statusEl.textContent = "چاڤەڕێ بە — نۆبەتا تە نینە";
+      return;
+    }
+    if (kkoState.phase === "draw") {
+      if (statusEl) statusEl.textContent = "💡 تلميح: سەرەتا كارتەكێ ژ كۆمێ (سحب) یان ژ كارتا رميێ بكێشە";
+      return;
+    }
+    var opened = Boolean(kkoState.opened && kkoState.opened[role]);
+    var isKm = Boolean(kkoState.kmkn && kkoState.kmkn[role] && !opened);
+    var plan = kkoFindBestPlan(hand, kkoState.mustId || null);
+    var ids = {};
+    (plan.melds || []).forEach(function(m) {
+      (m.cards || []).forEach(function(c) { ids[c.id] = true; });
+    });
+    var handEl = document.getElementById("kko-hand");
+    if (handEl) {
+      handEl.querySelectorAll(".kko-card").forEach(function(el) {
+        if (ids[el.dataset.id]) {
+          el.classList.add("hint-glow");
+          setTimeout(function() { el.classList.remove("hint-glow"); }, 2600);
+        }
+      });
+    }
+    var why = kkoLackReason(plan.melds || [], hand, opened, isKm, kkoState.mustId || null);
+    if (statusEl) {
+      if (!why) {
+        statusEl.textContent = "💡 تلميح: كارتێن ڕۆناككری دڤێت بهێنە داگرتن — دشێی نوكە (داگرتن) بكەی!";
+      } else {
+        statusEl.textContent = "💡 تلميح: " + why;
+      }
+    }
+  }
   async function kkAutoSort() {
     var role = kkoRole();
     if (!role || !kkoState || !kkoRoomRef) return;
