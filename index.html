@@ -673,10 +673,15 @@
       box-shadow: 0 0 14px rgba(255,216,89,0.85);
     }
     #kk-online-view.kko-playing .kko-hand-wrap {
-      padding: 11px 6px 3px;
+      padding: 14px 8px 6px;
       border-radius: 10px;
       background: rgba(0,0,0,0.55);
       border: 1px solid rgba(255,216,89,0.22);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+      overscroll-behavior: contain;
     }
     #kk-online-view.kko-playing .kko-hand {
       gap: 3px;
@@ -3408,10 +3413,13 @@ async function kkBoard() {
     }).join("");
 
     var handEl = document.getElementById("kko-hand");
+    var _hw = handEl ? handEl.parentElement : null;
+    var _prevScroll = _hw ? _hw.scrollLeft : 0;
     handEl.innerHTML = myHand.map(function(c) {
       var cls = (mmIds[c.id] ? "in-meld " : "") + (c.id === kkoSelectedId ? "selected" : "");
       return kkoCardHTML(c, cls, "");
     }).join("");
+    if (_hw && _prevScroll) { _hw.scrollLeft = _prevScroll; }
     handEl.querySelectorAll(".kko-card").forEach(function(el) {
       el.onclick = function() {
         var cid = el.dataset.id;
@@ -3493,9 +3501,13 @@ async function kkBoard() {
     if (idx < 0 || to < 0 || to >= hand.length) return;
     var item = hand.splice(idx, 1)[0];
     hand.splice(to, 0, item);
+    if (!kkoState.hands) kkoState.hands = {};
+    kkoState.hands[role] = hand;
+    if (typeof kkoPlaySnd === "function") kkoPlaySnd("slide");
+    kkoRender();
     var upd = { updatedAt: Date.now() };
     upd["hands/" + role] = hand;
-    await kkoRoomRef.update(upd).catch(function() {});
+    kkoRoomRef.update(upd).catch(function() {});
   }
 
   async function kkDrawDeck() {
