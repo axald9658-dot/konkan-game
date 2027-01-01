@@ -1022,6 +1022,7 @@
       <div class="mode-bar">
         <span>كۆد: <b style="color:#f3c653;" id="tw-room-badge">#-----</b></span>
         <span>POT: <b style="color:#52d17c;" id="tw-pot-lbl">0</b> د.ع</span>
+        <span>ئەنجام: <b id="tw-score-badge" style="color:#ffd859;">0-0</b>/5</span>
         <span>دەم: <b id="tw-timer" style="color:#ffd859;">40</b>چ</span>
       </div>
       <div class="center-msg" id="tw-status-msg" style="margin-bottom:8px;">دەستپێكردن...</div>
@@ -1340,7 +1341,7 @@
   var onlineUsers = {};
   var currentUser = null, pendingInvite = null, inviteTarget = null;
   var twCode = null, twRoomRef = null, twState = null, twSelected = null;
-  var TW_TURN_SEC = 40, TW_LEAVE_SEC = 40, twActionLock = false, twTimer = 40, twTimerInt = null, twOfflineBot = false, twLeaveInt = null, twLeaveRefOnline = null, twLeaveRefAt = null;
+  var TW_TURN_SEC = 40, TW_LEAVE_SEC = 40, TW_TARGET_WINS = 5, twActionLock = false, twTimer = 40, twTimerInt = null, twOfflineBot = false, twLeaveInt = null, twLeaveRefOnline = null, twLeaveRefAt = null;
   var loginAttempts = 0, loginLockUntil = 0;
 
   function renderAnnouncement() {
@@ -1463,7 +1464,7 @@
     try {
       await rRef.transaction(function(r) {
         outcome = null;
-        if (!r || r.status !== "playing" || r.payoutDone || !r.p1 || !r.p2) return;
+        if (!r || (r.status !== "playing" && r.status !== "game_over") || r.payoutDone || !r.p1 || !r.p2) return;
         var now = Date.now();
         var pot = Number(r.pot || 0);
         if (pot <= 0) return;
@@ -1616,27 +1617,63 @@
     });
   }
 
+  var _presenceHeartbeat = null;
+  function _isInActiveGame() {
+    try { return !!(twCode || kkOnlineCode); } catch (e) { return false; }
+  }
   function setOnlineStatus(isOnline, isPlaying) {
     if (!presenceRef || !currentUser || !fbAuth || !fbAuth.currentUser) return;
     try {
-      var uRef = presenceRef.child(String(fbAuth.currentUser.uid));
+      var uid = String(fbAuth.currentUser.uid);
+      var uRef = presenceRef.child(uid);
       if (isOnline) {
         var meObj = { id: currentUser.id, name: currentUser.name, playing: !!isPlaying, ts: Date.now() };
-        onlineUsers[String(fbAuth.currentUser.uid)] = meObj;
+        onlineUsers[uid] = meObj;
         renderAllPlayersPanel();
-        uRef.set(meObj);
         uRef.onDisconnect().remove();
-        presenceRef.once("value").then(function(s) {
-          onlineUsers = s.exists() ? (s.val() || {}) : {};
-          renderAllPlayersPanel();
-        }).catch(function() {});
+        uRef.set(meObj);
       } else {
-        delete onlineUsers[String(fbAuth.currentUser.uid)];
+        delete onlineUsers[uid];
+        try { uRef.onDisconnect().cancel(); } catch (e) {}
         uRef.remove();
         renderAllPlayersPanel();
       }
     } catch (e) {}
   }
+  function startPresenceWatchers() {
+    if (_presenceHeartbeat) return;
+    if (fbDB) {
+      try {
+        fbDB.ref(".info/connected").on("value", function(snap) {
+          if (snap && snap.val() === true && currentUser && fbAuth && fbAuth.currentUser) {
+            setOnlineStatus(true, _isInActiveGame());
+          }
+        });
+      } catch (e) {}
+    }
+    _presenceHeartbeat = setInterval(function() {
+      if (currentUser && fbAuth && fbAuth.currentUser && document.visibilityState !== "hidden") {
+        setOnlineStatus(true, _isInActiveGame());
+      }
+    }, 12000);
+    document.addEventListener("visibilitychange", function() {
+      if (currentUser && fbAuth && fbAuth.currentUser && document.visibilityState === "visible") {
+        setOnlineStatus(true, _isInActiveGame());
+      }
+    });
+    window.addEventListener("focus", function() {
+      if (currentUser && fbAuth && fbAuth.currentUser) setOnlineStatus(true, _isInActiveGame());
+    });
+    window.addEventListener("pageshow", function() {
+      if (currentUser && fbAuth && fbAuth.currentUser) setOnlineStatus(true, _isInActiveGame());
+    });
+    window.addEventListener("pagehide", function() {
+      if (presenceRef && currentUser && fbAuth && fbAuth.currentUser) {
+        try { presenceRef.child(String(fbAuth.currentUser.uid)).remove(); } catch (e) {}
+      }
+    });
+  }
+  startPresenceWatchers();
 
   function renderAllPlayersPanel() {
     var listEl = document.getElementById("pp-list"), countEl = document.getElementById("pp-online-count");
@@ -1654,8 +1691,12 @@
 
     var players = getDB().players || [];
     var onlineById = {};
+    var _nowTs = Date.now();
     Object.values(onlineUsers || {}).forEach(function(o) {
-      if (o && o.id !== undefined && o.id !== null) onlineById[String(o.id)] = o;
+      if (!o || o.id === undefined || o.id === null) return;
+      var oTs = Number(o.ts || 0);
+      if (oTs > 0 && (_nowTs - oTs) > 45000) return;
+      onlineById[String(o.id)] = o;
     });
 
     // إظهار المتصلين أولاً، ثم (د یاریێ دا)، ثم (ئۆفلاین) بالكوردية
@@ -2197,7 +2238,7 @@
       code: code, bet: bet, createdAt: Date.now(), updatedAt: Date.now(), status: "waiting", pot: 0, turn: "p1",
       p1: { id: currentUser.id, name: currentUser.name }, p2: null,
       board: twInitBoard(), bar: { p1: 0, p2: 0 }, off: { p1: 0, p2: 0 },
-      dice: [], moves: [], rematchReq: null, msg: waitMsg || "ل چاڤەڕێكرنا هەڤالی... یان دگەل بۆتی یاریێ بكە (بێ رەهن)"
+      scores: { p1: 0, p2: 0 }, gameNum: 1, targetWins: TW_TARGET_WINS, dice: [], moves: [], rematchReq: null, msg: waitMsg || "ل چاڤەڕێكرنا هەڤالی... یان دگەل بۆتی یاریێ بكە (بێ رەهن)"
     };
     if (tawliRef) { try { await tawliRef.child(code).set(newRoom); } catch (e) {} }
     twState = newRoom; twEnterRoom(code); twRender();
@@ -2247,8 +2288,9 @@
 
       await rRef.update({
         status: "playing", pot: (r.bet - fee) * 2, updatedAt: Date.now(),
+        scores: { p1: 0, p2: 0 }, gameNum: 1, targetWins: TW_TARGET_WINS,
         p2: { id: currentUser.id, name: currentUser.name }, turn: "p1", dice: [], moves: [], rematchReq: null,
-        msg: "نۆرەیا " + r.p1.name + " یە (زار بهاڤێژە)"
+        msg: "گەڕ 1/5 • نۆرەیا " + r.p1.name + " یە (زار بهاڤێژە)"
       });
       twEnterRoom(code);
     } catch (e) { alert("كێشە د چوونەژوورێ دا هەیە"); }
@@ -2410,22 +2452,29 @@
     document.getElementById("tw-status-msg").textContent = twState.msg || "";
     document.getElementById("tw-p1-name").textContent = twState.p1 ? twState.p1.name : "-";
     document.getElementById("tw-p2-name").textContent = twState.p2 ? twState.p2.name : "-";
+    var _twScores = twState.scores || { p1: 0, p2: 0 };
+    var _scEl = document.getElementById("tw-score-badge");
+    if (_scEl) _scEl.textContent = (Number(_twScores.p1) || 0) + "-" + (Number(_twScores.p2) || 0);
     document.getElementById("tw-p1-off").textContent = (twState.off && twState.off.p1) || 0;
     document.getElementById("tw-p2-off").textContent = (twState.off && twState.off.p2) || 0;
     document.getElementById("tw-bot-btn").style.display = twState.status === "waiting" ? "block" : "none";
     document.getElementById("tw-cancel-btn").style.display = twState.status === "waiting" ? "block" : "none";
 
     var newBtn = document.getElementById("tw-new-btn");
-    if (twState.status === "finished") {
+    if (twState.status === "game_over") {
+      newBtn.style.display = "block";
+      newBtn.textContent = "گەڕێ دی ← (بێ عمولە)";
+      newBtn.disabled = false;
+    } else if (twState.status === "finished") {
       newBtn.style.display = "block";
       if (twOfflineBot || !twState.rematchReq) {
-        newBtn.textContent = "گەڕەكا نوی";
+        newBtn.textContent = "یاریەكا نوی (5 گەڕ)";
         newBtn.disabled = false;
       } else if (twState.rematchReq === role) {
         newBtn.textContent = "⏳ ل چاڤەڕێكرنا هەڤالی...";
         newBtn.disabled = true;
       } else {
-        newBtn.textContent = "✅ قەبوولكرنا گەڕا نوی";
+        newBtn.textContent = "✅ قەبوولكرنا یاریا نوی";
         newBtn.disabled = false;
       }
     } else {
@@ -2534,24 +2583,58 @@
     twSelected = null; twState.board = board; twState.bar = bar; twState.off = off; twState.moves = moves;
 
     if (off[role] >= 15) {
-      twState.status = "finished"; twState.moves = []; twState.rematchReq = null;
-      twState.msg = twOfflineBot ? ("براوە: " + twState[role].name) : ("براوە: " + twState[role].name + " (+" + Number(twState.pot).toLocaleString() + " د.ع)");
+      var scoresNow = {
+        p1: Number((twState.scores && twState.scores.p1) || 0),
+        p2: Number((twState.scores && twState.scores.p2) || 0)
+      };
+      scoresNow[role] = (scoresNow[role] || 0) + 1;
+      var target = Number(twState.targetWins || TW_TARGET_WINS);
+      var matchOver = twOfflineBot ? true : (scoresNow[role] >= target);
+      twState.scores = scoresNow;
+      twState.moves = [];
+      twState.rematchReq = null;
+
+      if (!matchOver) {
+        twState.status = "game_over";
+        twState.nextStarter = other;
+        twState.msg = "براوێ ڤێ گەڕێ: " + twState[role].name + " • ئەنجام: " + scoresNow.p1 + " - " + scoresNow.p2 + " (بۆ 5 گەڕان)";
+        if (twRoomRef && !twOfflineBot) {
+          try {
+            await twRoomRef.update({
+              board: board, bar: bar, off: off, moves: [],
+              scores: scoresNow, status: "game_over", nextStarter: other,
+              lastRoundWinner: role, msg: twState.msg, updatedAt: Date.now()
+            });
+          } catch (e) {}
+        }
+        playWin(); twActionLock = false; twRender(); return;
+      }
+
+      twState.status = "finished";
+      twState.msg = twOfflineBot
+        ? ("براوە: " + twState[role].name)
+        : ("🏆 براوێ یاریێ (" + scoresNow.p1 + "-" + scoresNow.p2 + "): " + twState[role].name + " (+" + Number(twState.pot).toLocaleString() + " د.ع)");
       if (!twOfflineBot && twRoomRef) {
         var didWinClaim = false;
+        var txCommitted = false;
         try {
           await twRoomRef.transaction(function(r) {
+            didWinClaim = false;
             if (!r || r.payoutDone || r.status === "finished") return;
             r.board = board; r.bar = bar; r.off = off; r.moves = [];
+            r.scores = scoresNow;
             r.status = "finished"; r.payoutDone = true; r.winner = role;
             r.rematchReq = null; r.msg = twState.msg; r.updatedAt = Date.now();
             didWinClaim = true;
             return r;
+          }, function(err, committed) {
+            if (!err && committed) txCommitted = true;
           });
         } catch (e) {}
-        if (didWinClaim) {
+        if (txCommitted && didWinClaim) {
           await updateBalancesAtomic(
             [{ id: twState[role].id, delta: Number(twState.pot || 0) }], 0,
-            "براوەی تاولی: " + twState[role].name + " (+" + Number(twState.pot).toLocaleString() + " د.ع)",
+            "براوەی تاولی (5 گەڕ): " + twState[role].name + " (+" + Number(twState.pot).toLocaleString() + " د.ع)",
             [{ id: twState[role].id, g: "تاولی", r: "win", a: twState.pot }, { id: twState[other].id, g: "تاولی", r: "lose", a: twState.bet }]
           );
           refreshBalanceNow();
@@ -2590,6 +2673,32 @@
   async function twStartNewGame() {
     if (!twState || twActionLock) return;
     var role = twMyRole();
+
+    // الانتقال للجولة التالية ضمن مباراة الـ 5 گەڕ (بدون أي عمولة أو سحب رهان إضافي)
+    if (!twOfflineBot && twRoomRef && twState.status === "game_over") {
+      twActionLock = true;
+      var starter = twState.nextStarter || "p1";
+      var nextG = Number(twState.gameNum || 1) + 1;
+      var gMsg = "گەڕ " + nextG + " • نۆرەیا " + (twState[starter] ? twState[starter].name : starter) + " یە (زار بهاڤێژە)";
+      try {
+        await twRoomRef.update({
+          status: "playing",
+          board: twInitBoard(),
+          bar: { p1: 0, p2: 0 },
+          off: { p1: 0, p2: 0 },
+          dice: [],
+          moves: [],
+          turn: starter,
+          gameNum: nextG,
+          nextStarter: null,
+          lastRoundWinner: null,
+          msg: gMsg,
+          updatedAt: Date.now()
+        });
+      } catch (e) {}
+      twActionLock = false;
+      return;
+    }
 
     if (twOfflineBot || !twRoomRef || !twState.bet || twState.bet <= 0) {
       twState.status = "playing";
@@ -2651,6 +2760,9 @@
       await twRoomRef.update({
         status: "playing",
         pot: newPot,
+        scores: { p1: 0, p2: 0 },
+        gameNum: 1,
+        targetWins: TW_TARGET_WINS,
         board: twInitBoard(),
         bar: { p1: 0, p2: 0 },
         off: { p1: 0, p2: 0 },
